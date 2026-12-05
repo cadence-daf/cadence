@@ -1,0 +1,1 @@
+Clearer, more even voice: a downward expander, de-esser, EQ and compressor now process your voice before the limiter.
