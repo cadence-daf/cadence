@@ -7,10 +7,13 @@
 
 #include <oboe/Oboe.h>
 
+#include "dsp/Compressor.h"
 #include "dsp/Constants.h"
+#include "dsp/DeEsser.h"
 #include "dsp/DelayLine.h"
 #include "dsp/Denoiser.h"
 #include "dsp/FrameAnalyzer.h"
+#include "dsp/Expander.h"
 #include "dsp/FvadVad.h"
 #include "dsp/GateStage.h"
 #include "dsp/MaskingNoise.h"
@@ -18,6 +21,7 @@
 #include "dsp/PitchShifter.h"
 #include "dsp/SpeechFilter.h"
 #include "dsp/SpeechTimeline.h"
+#include "dsp/VoiceEq.h"
 #include "dsp/VoiceLeveler.h"
 
 namespace cadence {
@@ -96,6 +100,10 @@ class AudioEngine {
   VoiceLeveler leveler_;
   MaskingNoise masking_;
   SpeechFilter speechFilter_;
+  Expander expander_;
+  DeEsser deEsser_;
+  VoiceEq voiceEq_;
+  Compressor compressor_;
   Denoiser denoiser_;
   int appliedMaskingDb_ = kMaskingOffDb;
   float outputGain_ = 1.0f;

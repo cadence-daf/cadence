@@ -97,6 +97,10 @@ int AudioEngine::start(const EngineConfig& config) {
   leveler_.reset();
   masking_.reset();
   speechFilter_.reset();
+  expander_.reset();
+  deEsser_.reset();
+  voiceEq_.reset();
+  compressor_.reset();
   appliedOutputGainDb_ = kMaxOutputGainDb + 1;
   muted_.store(false);
   sampleIndex_ = 0;
@@ -271,7 +275,9 @@ float AudioEngine::renderGated(const float* in, float* out, int32_t numFrames) {
     const int64_t playPos = sampleIndex_ - delay;
     gain = gateOn ? gate_.nextGain(playPos, timeline_) : 1.0f;
     // The masking noise follows the gate, so it sounds only while the voice does.
-    const float voice = leveler_.process(pitch_.process(speechFilter_.process(delayed))) * outputGain_;
+    const float voice = compressor_.process(voiceEq_.process(deEsser_.process(expander_.process(
+                            leveler_.process(pitch_.process(speechFilter_.process(delayed)))))))
+                        * outputGain_;
     const float processed = limiter_.process((voice + masking_.process()) * gain);
     out[i] = muted ? 0.0f : processed;
     ++sampleIndex_;
