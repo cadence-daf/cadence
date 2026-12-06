@@ -15,6 +15,7 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.os.Build
+import android.os.SystemClock
 import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
@@ -142,6 +143,7 @@ object Widgets {
             else -> context.getString(R.string.practice_today_goal, stats.todayMin, goal)
         }
         val running = AudioService.running.value
+        val speaking = AudioService.speaking.value
         val palette = Palette(settings.widgetStyle)
         val dial = drawDial(context, palette, running, litSteps(stats.todayMin, goal))
         val action = context.getString(if (running) R.string.stop else R.string.start)
@@ -160,7 +162,10 @@ object Widgets {
             setTextViewText(R.id.widget_today, todayText)
             setTextColor(R.id.widget_today, palette.text)
             setTextColor(R.id.widget_timer, palette.accent)
-            setChronometer(R.id.widget_timer, AudioService.startedAtMs.value, null, running)
+            // The base is shifted by the speaking time, so the timer shows speaking time and stops while silent.
+            setChronometer(
+                R.id.widget_timer, SystemClock.elapsedRealtime() - AudioService.speakingMs.value, null, running && speaking
+            )
             setViewVisibility(R.id.widget_timer, if (running) View.VISIBLE else View.GONE)
         }
 

@@ -13,6 +13,10 @@
     <string name="bluetooth_delay">Bluetooth adds extra delay. Wired earbuds work best.</string>
     <string name="start">Start</string>
     <string name="stop">Stop</string>
+    <string name="speaking_label">Speaking</string>
+    <string name="paused_label">Paused</string>
+    <string name="speaking_time_speaking">Speaking time %1$s, speaking</string>
+    <string name="speaking_time_paused">Speaking time %1$s, paused</string>
     <string name="delay_label">Set delay: %1$d ms</string>
     <string name="actual_delay">Actual delay: about %1$d ms</string>
     <string name="actual_delay_bluetooth">Actual delay: not measured (Bluetooth adds 100 to 300 ms)</string>

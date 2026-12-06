@@ -6,6 +6,7 @@ data class Telemetry(
     val gateOpen: Boolean = false,
     val speechDetected: Boolean = false,
     val latencyMs: Float? = null,
-    val elapsedSec: Int = 0,
+    val speakingSec: Int = 0,
+    val speaking: Boolean = false,
     val quietMic: Boolean = false,
 )

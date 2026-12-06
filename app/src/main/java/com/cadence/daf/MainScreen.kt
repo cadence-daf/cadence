@@ -300,6 +300,13 @@ private fun NightStage(viewModel: MainViewModel) {
     val pressed by source.collectIsPressedAsState()
     val press by animateFloatAsState(if (pressed) 0.96f else 1f, motionSpring(1f, 500f), label = "press")
     val timerAlpha by animateFloatAsState(if (running) 1f else 0f, motionTween(200), label = "timer")
+    val speaking = telemetry.speaking
+    val timeText = formatElapsed(telemetry.speakingSec)
+    val timerDescription = stringResource(
+        if (speaking) R.string.speaking_time_speaking else R.string.speaking_time_paused, timeText
+    )
+    val timerDot by animateColorAsState(if (speaking) colors.primary else colors.onSurfaceVariant, motionTween(200), label = "timerDot")
+    val timerDim by animateFloatAsState(if (speaking) 1f else 0.5f, motionTween(200), label = "timerDim")
     Column(
         Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -378,14 +385,33 @@ private fun NightStage(viewModel: MainViewModel) {
         }
         Text(stringResource(if (running) R.string.stop else R.string.start), style = MaterialTheme.typography.labelLarge)
         // Always laid out so Start does not push the rest of the screen down.
-        Text(
-            formatElapsed(telemetry.elapsedSec),
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.onSurfaceVariant,
-            modifier = Modifier
+        Row(
+            Modifier
                 .graphicsLayer { alpha = timerAlpha }
-                .then(if (running) Modifier else Modifier.clearAndSetSemantics {})
-        )
+                .clearAndSetSemantics { if (running) contentDescription = timerDescription }
+                .background(colors.surfaceContainer, RoundedCornerShape(12.dp))
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box(
+                Modifier
+                    .size(8.dp)
+                    .graphicsLayer { alpha = timerDim }
+                    .background(timerDot, CircleShape)
+            )
+            Text(
+                timeText,
+                style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                color = colors.onSurface,
+                modifier = Modifier.graphicsLayer { alpha = timerDim }
+            )
+            Text(
+                stringResource(if (speaking) R.string.speaking_label else R.string.paused_label),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant
+            )
+        }
     }
 }
 

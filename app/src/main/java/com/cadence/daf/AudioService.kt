@@ -46,6 +46,7 @@ class AudioService : Service() {
     private var delayMs = Settings().delayMs
     private var fadeEnabled = false
     private var focusRequest: AudioFocusRequest? = null
+    private val speakingClock = SpeakingClock()
     private val practiceLog by lazy { PracticeLogStore(this) }
     private val repository by lazy { SettingsRepository(this) }
 
@@ -97,6 +98,20 @@ class AudioService : Service() {
         _running.value = true
         _startedAtMs.value = SystemClock.elapsedRealtime()
         _muted.value = false
+        speakingClock.reset()
+        _speakingMs.value = 0L
+        _speaking.value = false
+        scope.launch {
+            while (true) {
+                speakingClock.update(SystemClock.elapsedRealtime(), NativeEngine.nativeGetSpeechDetected())
+                _speakingMs.value = speakingClock.speakingMs
+                if (_speaking.value != speakingClock.isSpeaking) {
+                    _speaking.value = speakingClock.isSpeaking
+                    Widgets.refresh(this@AudioService)
+                }
+                delay(SPEAKING_SAMPLE_MS)
+            }
+        }
         scope.launch {
             repository.applyFadeProgram()
             repository.settings.collect { settings ->
@@ -226,7 +241,7 @@ class AudioService : Service() {
     }
 
     private fun logPractice() {
-        val seconds = (SystemClock.elapsedRealtime() - _startedAtMs.value) / 1000
+        val seconds = _speakingMs.value / 1000
         if (seconds < 5) return
         val line = "${LocalDate.now()},$seconds"
         logScope.launch {
@@ -284,6 +299,16 @@ class AudioService : Service() {
         private val _sessionLogged = MutableSharedFlow<Long>()
         /** Seconds of a session, emitted after its practice line is written. */
         val sessionLogged: SharedFlow<Long> = _sessionLogged.asSharedFlow()
+
+        private const val SPEAKING_SAMPLE_MS = 50L
+
+        private val _speakingMs = MutableStateFlow(0L)
+        /** Speaking time of the current session (SpeakingClock, DESIGN.md section 40). */
+        val speakingMs: StateFlow<Long> = _speakingMs.asStateFlow()
+
+        private val _speaking = MutableStateFlow(false)
+        /** True while speech was detected within the last 1000 ms. */
+        val speaking: StateFlow<Boolean> = _speaking.asStateFlow()
 
         private val _muted = MutableStateFlow(false)
         val muted: StateFlow<Boolean> = _muted.asStateFlow()

@@ -116,7 +116,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         floorDb = NativeEngine.nativeGetFloorDb(),
                         gateOpen = NativeEngine.nativeGetGateOpen(),
                         speechDetected = speech,
-                        elapsedSec = (elapsedMs / 1000).toInt(),
+                        speakingSec = (AudioService.speakingMs.value / 1000).toInt(),
+                        speaking = AudioService.speaking.value,
                         quietMic = quietMic(elapsedMs, peakDb, heardSpeech),
                     )
                     delay(100)
