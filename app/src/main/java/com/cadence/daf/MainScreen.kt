@@ -49,6 +49,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedButton
@@ -306,7 +307,8 @@ private fun NightStage(viewModel: MainViewModel) {
         if (speaking) R.string.speaking_time_speaking else R.string.speaking_time_paused, timeText
     )
     val timerDot by animateColorAsState(if (speaking) colors.primary else colors.onSurfaceVariant, motionTween(200), label = "timerDot")
-    val timerDim by animateFloatAsState(if (speaking) 1f else 0.5f, motionTween(200), label = "timerDim")
+    val timerDim by animateFloatAsState(if (speaking) 1f else 0.55f, motionTween(200), label = "timerDim")
+    val timerDim2 by animateFloatAsState(if (speaking) 1f else 0f, motionTween(200), label = "timerBars")
     Column(
         Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -385,32 +387,46 @@ private fun NightStage(viewModel: MainViewModel) {
         }
         Text(stringResource(if (running) R.string.stop else R.string.start), style = MaterialTheme.typography.labelLarge)
         // Always laid out so Start does not push the rest of the screen down.
+        // Speaking-time card: voice bars that follow the input level, the time, and a quiet status line.
         Row(
             Modifier
                 .graphicsLayer { alpha = timerAlpha }
                 .clearAndSetSemantics { if (running) contentDescription = timerDescription }
-                .background(colors.surfaceContainer, RoundedCornerShape(12.dp))
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .widthIn(min = 188.dp)
+                .background(colors.surfaceContainer, RoundedCornerShape(20.dp))
+                .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Box(
-                Modifier
-                    .size(8.dp)
-                    .graphicsLayer { alpha = timerDim }
-                    .background(timerDot, CircleShape)
-            )
-            Text(
-                timeText,
-                style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                color = colors.onSurface,
-                modifier = Modifier.graphicsLayer { alpha = timerDim }
-            )
-            Text(
-                stringResource(if (speaking) R.string.speaking_label else R.string.paused_label),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant
-            )
+            val barColor = timerDot
+            Canvas(Modifier.size(width = 28.dp, height = 28.dp)) {
+                val weights = floatArrayOf(0.55f, 1f, 0.75f, 0.45f)
+                val barWidth = 4.dp.toPx()
+                val gap = (size.width - barWidth * weights.size) / (weights.size - 1)
+                weights.forEachIndexed { i, w ->
+                    // Flat dots while paused; while speaking the bars rise with the voice.
+                    val h = barWidth + (size.height - barWidth) * w * level * timerDim2
+                    drawRoundRect(
+                        barColor,
+                        topLeft = androidx.compose.ui.geometry.Offset(i * (barWidth + gap), (size.height - h) / 2),
+                        size = androidx.compose.ui.geometry.Size(barWidth, h),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(barWidth / 2)
+                    )
+                }
+            }
+            Column {
+                Text(
+                    timeText,
+                    style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+                    color = colors.onSurface,
+                    modifier = Modifier.graphicsLayer { alpha = timerDim }
+                )
+                Text(
+                    stringResource(if (speaking) R.string.speaking_label else R.string.paused_label).uppercase(),
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.5.sp),
+                    color = if (speaking) colors.primary else colors.onSurfaceVariant
+                )
+            }
         }
     }
 }
