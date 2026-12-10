@@ -1,0 +1,1 @@
+The ring now shows the actual delay while you practise, with the set delay small beneath it, and the speaking time sits inside the ring.

@@ -308,7 +308,7 @@ private fun NightStage(viewModel: MainViewModel) {
     )
     val timerDot by animateColorAsState(if (speaking) colors.primary else colors.onSurfaceVariant, motionTween(200), label = "timerDot")
     val timerDim by animateFloatAsState(if (speaking) 1f else 0.55f, motionTween(200), label = "timerDim")
-    val timerDim2 by animateFloatAsState(if (speaking) 1f else 0f, motionTween(200), label = "timerBars")
+    val actual = actualDelay(state.settings.delayMs, telemetry.latencyMs, state.headset.isBluetooth, state.settings.pitchSemitones)
     Column(
         Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -344,14 +344,21 @@ private fun NightStage(viewModel: MainViewModel) {
             // 44 dp each side keeps the longest status line inside the ring (it wraps to two lines).
             Column(Modifier.padding(horizontal = 44.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    stringResource(R.string.set_delay_title).uppercase(),
+                    stringResource(if (actual is ActualDelay.Measured) R.string.actual_delay_title else R.string.set_delay_title).uppercase(),
                     style = MaterialTheme.typography.labelLarge,
                     color = colors.onSurfaceVariant
                 )
                 Text(
-                    stringResource(R.string.delay_chip, state.settings.delayMs),
+                    stringResource(R.string.delay_chip, if (actual is ActualDelay.Measured) actual.ms else state.settings.delayMs),
                     style = MaterialTheme.typography.displayLarge
                 )
+                if (actual is ActualDelay.Measured) {
+                    Text(
+                        stringResource(R.string.set_delay_small, state.settings.delayMs),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant
+                    )
+                }
                 Text(
                     stringResource(statusRes),
                     style = MaterialTheme.typography.bodyMedium,
@@ -360,6 +367,23 @@ private fun NightStage(viewModel: MainViewModel) {
                     // Gate flips on every phrase; announcing it would talk over practice.
                     modifier = Modifier.semantics { if (!running) liveRegion = LiveRegionMode.Polite }
                 )
+                // Speaking time: dot and time, dimmed while paused.
+                Row(
+                    Modifier
+                        .padding(top = 8.dp)
+                        .graphicsLayer { alpha = timerAlpha }
+                        .clearAndSetSemantics { if (running) contentDescription = timerDescription },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(Modifier.size(8.dp).graphicsLayer { alpha = timerDim }.background(timerDot, CircleShape))
+                    Text(
+                        timeText,
+                        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                        color = colors.onSurface,
+                        modifier = Modifier.graphicsLayer { alpha = timerDim }
+                    )
+                }
             }
         }
         Button(
@@ -386,48 +410,6 @@ private fun NightStage(viewModel: MainViewModel) {
             ) { StartStopShapeIcon(it) }
         }
         Text(stringResource(if (running) R.string.stop else R.string.start), style = MaterialTheme.typography.labelLarge)
-        // Always laid out so Start does not push the rest of the screen down.
-        // Speaking-time card: voice bars that follow the input level, the time, and a quiet status line.
-        Row(
-            Modifier
-                .graphicsLayer { alpha = timerAlpha }
-                .clearAndSetSemantics { if (running) contentDescription = timerDescription }
-                .widthIn(min = 188.dp)
-                .background(colors.surfaceContainer, RoundedCornerShape(20.dp))
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            val barColor = timerDot
-            Canvas(Modifier.size(width = 28.dp, height = 28.dp)) {
-                val weights = floatArrayOf(0.55f, 1f, 0.75f, 0.45f)
-                val barWidth = 4.dp.toPx()
-                val gap = (size.width - barWidth * weights.size) / (weights.size - 1)
-                weights.forEachIndexed { i, w ->
-                    // Flat dots while paused; while speaking the bars rise with the voice.
-                    val h = barWidth + (size.height - barWidth) * w * level * timerDim2
-                    drawRoundRect(
-                        barColor,
-                        topLeft = androidx.compose.ui.geometry.Offset(i * (barWidth + gap), (size.height - h) / 2),
-                        size = androidx.compose.ui.geometry.Size(barWidth, h),
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(barWidth / 2)
-                    )
-                }
-            }
-            Column {
-                Text(
-                    timeText,
-                    style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
-                    color = colors.onSurface,
-                    modifier = Modifier.graphicsLayer { alpha = timerDim }
-                )
-                Text(
-                    stringResource(if (speaking) R.string.speaking_label else R.string.paused_label).uppercase(),
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.5.sp),
-                    color = if (speaking) colors.primary else colors.onSurfaceVariant
-                )
-            }
-        }
     }
 }
 

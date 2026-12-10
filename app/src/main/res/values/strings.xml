@@ -13,8 +13,6 @@
     <string name="bluetooth_delay">Bluetooth adds extra delay. Wired earbuds work best.</string>
     <string name="start">Start</string>
     <string name="stop">Stop</string>
-    <string name="speaking_label">Speaking</string>
-    <string name="paused_label">Paused</string>
     <string name="speaking_time_speaking">Speaking time %1$s, speaking</string>
     <string name="speaking_time_paused">Speaking time %1$s, paused</string>
     <string name="delay_label">Set delay: %1$d ms</string>
@@ -64,6 +62,8 @@
     <string name="hero_idle">Ready when you are</string>
     <string name="hero_running">Listening. Speak naturally.</string>
     <string name="set_delay_title">Set delay</string>
+    <string name="actual_delay_title">Actual delay</string>
+    <string name="set_delay_small">Set %1$d ms</string>
     <string name="adjust">Fine-tune</string>
     <string name="expanded">Expanded</string>
     <string name="collapsed">Collapsed</string>
